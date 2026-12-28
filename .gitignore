@@ -1,0 +1,6 @@
+/upi-autopay-e-nach-recurring-collections
+*-data.json
+*-data.json.tmp-*
+.tmp/
+.DS_Store
+*.swp

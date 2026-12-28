@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>UPI AutoPay / e-NACH Recurring-Collections Manager · Open MSME</title>
+<meta name="description" content="A free, offline register of the UPI AutoPay, e-NACH and GCash/Maya AutoPay mandates a small business collects through. It lays out the debit calendar, reconciles collected against due, and plans the retry, pay link or new mandate when a debit fails.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> AutoPay Collections <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Recurring revenue · India and the Philippines</p>
+    <h1>UPI AutoPay / e-NACH recurring-collections manager</h1>
+    <p class="lede">Recurring collections fail quietly. A mandate expires, a customer revokes it, a debit bounces, and the owner finds out when cash is short. This tool keeps every mandate in one register, shows the debits they imply, reconciles what came in against what was due, and says what to do next when a debit fails.</p>
+    <div class="who">
+      <span class="pill">AMC, subscriptions, EMI, tuition, rent, SaaS</span>
+      <span class="pill reg">RBI E-mandate Framework 2026 · NPCI UPI AutoPay</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <p><strong>A mandate register.</strong> For each customer it records the mandate reference (UMRN or mandate ID), the rail, the amount due each cycle, the mandate's cap, the frequency, the first debit date, the validity end and the planned debit time. Rails: UPI AutoPay, card and wallet e-mandates and e-NACH in India; GCash AutoPay, Maya AutoPay and bank auto-debit in the Philippines. A change the customer approved is an <em>amendment</em> from a date. A typing mistake is a <em>correction</em> that names the entry it replaces. Cancelling or revoking the whole mandate is its own entry.</p>
+    <p><strong>A debit calendar.</strong> Every debit date follows from the first debit date and the frequency. A mandate anchored on the 31st debits on the last day of shorter months, and nothing is planned after the validity ends. Each debit is checked for the reasons it will not run as planned:</p>
+    <ul>
+      <li>the mandate was cancelled;</li>
+      <li>the amount is above the mandate's cap;</li>
+      <li>on UPI, card and wallet mandates, the amount is above the limit that needs the customer's extra authentication;</li>
+      <li>the planned time falls inside UPI's peak hours;</li>
+      <li>no pre-debit notice went out at least 24 hours before;</li>
+      <li>an earlier debit failed because the mandate was revoked or the account closed.</li>
+    </ul>
+    <p><strong>Reconciliation.</strong> For any date range, per currency, it shows what was due, collected, failed, returned, skipped by the customer, waived, and still without a result. <em>A debit with no recorded result counts as not collected.</em> Results come from a form or from a CSV in this tool's own layout. An import with one bad row is refused whole, and the line is named.</p>
+    <p><strong>A dunning ladder.</strong> For each debit not collected, it gives the next step:</p>
+    <ul>
+      <li>a retry, if the reason allows one and retries are left, planned outside peak hours and after a notice could go out;</li>
+      <li>a fresh pay link: a UPI <code>upi://pay</code> link for the amount still due, or your own peso payment link;</li>
+      <li>a request for a new mandate, when retrying cannot help.</li>
+    </ul>
+    <p>The tool <strong>prepares</strong> the message with WhatsApp and SMS links that open your own phone. It shows it as <strong>not sent</strong> until you say you sent it.</p>
+
+    <h2>Worked example (made up)</h2>
+    <p>The names and numbers below are invented to show the arithmetic. Do not copy them.</p>
+    <p>An air-conditioning service firm has two mandates:</p>
+    <ul>
+      <li>Ravi: UPI AutoPay, ₹1,850 a month from 10 Oct 2026, cap ₹2,000.</li>
+      <li>Meena: e-NACH rent, ₹12,500 a month from 1 Nov 2026, cap ₹15,000.</li>
+    </ul>
+    <p>What happened to the debits:</p>
+    <ul>
+      <li>Ravi, October: debited.</li>
+      <li>Ravi, November: failed for insufficient funds, then succeeded on the retry the next day.</li>
+      <li>Ravi, December: failed because he revoked the mandate.</li>
+      <li>Meena, November: debited.</li>
+      <li>Meena, December: debited, then returned three days later because the account was closed.</li>
+    </ul>
+    <pre tabindex="0">Reconciliation, 1 Oct to 31 Dec 2026 (rupees)
+  Due so far      5 debits   1,850 x 3 + 12,500 x 2      = ₹30,550.00
+  Collected       1,850 + 1,850 + 12,500 + 12,500 - 12,500 = ₹16,200.00
+  Not collected   30,550 - 16,200                        = ₹14,350.00
+    failed        Ravi, December                           ₹1,850.00
+    returned      Meena, December                          ₹12,500.00</pre>
+    <p>For both December debits the next step is "Retrying cannot help": ask for a new mandate and send a pay link. Ravi's pay link is <code>upi://pay?pa=&lt;your UPI ID&gt;&amp;pn=&lt;business&gt;&amp;am=1850.00&amp;cu=INR&amp;tn=…</code>. January's debits on both mandates show <em>will not run</em>, because an earlier debit failed for a reason that kills the mandate. The ₹12,500 e-NACH debit is not held to the RBI's ₹15,000 limit, because that framework does not cover NACH.</p>
+
+    <h2>The rules it uses, and the ones it will not guess</h2>
+    <ul>
+      <li><strong>RBI Digital Payments - E-mandate Framework, 2026</strong> (RBI/DPSS/2026-27/396, 21 April 2026) covers card, prepaid wallet and UPI. Recurring debits up to ₹15,000 need no extra authentication; insurance premiums, mutual fund subscriptions and credit card bills go up to ₹1,00,000. The pre-debit notice comes at least 24 hours before the debit and carries the merchant, amount, date and time, mandate reference and reason. No notice is needed for automatic FASTag or NCMC top-ups. The customer may opt out of a single debit, which is the tool's "skipped" state.</li>
+      <li><strong>NPCI UPI AutoPay limits from 1 August 2025:</strong> one attempt and up to three retries, and no debits in the peak hours 10:00 to 13:00 and 17:00 to 21:30. These come from a news report and a gateway's documentation, not the NPCI circular, and the tool labels them as a secondary source.</li>
+      <li><strong>e-NACH:</strong> the RBI framework does not mention NACH, so none of its limits are applied. The e-NACH notice, retry and limit figures start <strong>not set</strong>.</li>
+      <li><strong>Philippines:</strong> no BSP rule on AutoPay notice, retries or limits was found. Every peso-rail figure starts <strong>not set</strong>.</li>
+    </ul>
+    <p>A figure that is not set is never guessed. The retry ladder plans no retry on that rail and says why, and the calendar says the notice rule is missing. You type the figure in from your bank's or gateway's terms, and it is then marked "set by you".</p>
+
+    <h2>Install &amp; run</h2>
+    <pre tabindex="0"># Go 1.25 or later, nothing outside the standard library
+go build -o upi-autopay-e-nach-recurring-collections .
+./upi-autopay-e-nach-recurring-collections          # http://127.0.0.1:8080/
+
+# another port or data file
+./upi-autopay-e-nach-recurring-collections -addr 127.0.0.1:8674 -data ~/autopay.json
+
+# checks
+gofmt -l . &amp;&amp; go vet ./... &amp;&amp; go test ./...</pre>
+
+    <h2>What it does not do</h2>
+    <p>It connects to no bank, gateway, NPCI or BSP system and sends nothing. It does not present debits, send pre-debit notices or register mandates. Those happen at your gateway or bank, and you record here what they did. It knows only what you record. It is not legal advice and does not make you compliant with any rule. It prints no invoice or receipt. Check every limit with your gateway or bank before you rely on it.</p>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

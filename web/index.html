@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>UPI AutoPay / e-NACH Recurring Collections · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> AutoPay Collections <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Recurring revenue · India and the Philippines</p>
+    <h1>Recurring collections by UPI AutoPay, e-NACH and AutoPay mandates</h1>
+    <p class="lede">Keep every customer's mandate in one register and see the debit calendar it implies. Each debit is reconciled against what was actually collected, and a failed debit gets a next step: retry, a fresh pay link, or a request for a new mandate.</p>
+    <div class="who">
+      <span class="pill">AMC, subscriptions, EMI, tuition, rent, SaaS</span>
+      <span class="pill reg">RBI E-mandate Framework 2026 · NPCI UPI AutoPay</span>
+      <span class="pill">Runs on your machine · sends nothing</span>
+    </div>
+  </section>
+
+  <p class="note top">This tool never talks to a bank, NPCI, a gateway or WhatsApp. It knows only what you record here: a debit you have not recorded is shown as <strong>not collected</strong>, never as fine. Rupee and peso amounts are never added together. <span id="data-file"></span></p>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="todo" aria-pressed="true">To do</button>
+    <button type="button" data-tab="calendar" aria-pressed="false">Debit calendar</button>
+    <button type="button" data-tab="recon" aria-pressed="false">Reconciliation</button>
+    <button type="button" data-tab="mandates" aria-pressed="false">Mandates</button>
+    <button type="button" data-tab="record" aria-pressed="false">Record results</button>
+    <button type="button" data-tab="log" aria-pressed="false">Log</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings &amp; rules</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+  <div class="confirm card" id="confirm" hidden>
+    <h2>This changes debits already acted on</h2>
+    <p class="hint">Saving re-reads the debits below. Nothing already recorded is deleted; their expected amount, cap or status changes.</p>
+    <ul id="confirm-list"></ul>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="confirm-yes">Confirm and save</button>
+      <button class="btn ghost" type="button" id="confirm-no">Do not save</button>
+    </div>
+  </div>
+
+  <!-- to do -->
+  <section class="card panel" id="panel-todo">
+    <h2>What needs doing, oldest first</h2>
+    <p class="hint">Every debit up to a week ahead that is not collected, plus mandates that are cancelled, ending, or look like a second mandate for one customer. The time now is <span id="now-text"></span>.</p>
+    <div id="alerts"></div>
+    <div id="todo"></div>
+    <p class="empty" id="todo-empty" hidden>Nothing to do. That covers only the mandates and results recorded here.</p>
+  </section>
+
+  <!-- calendar -->
+  <section class="card panel" id="panel-calendar" hidden>
+    <h2>Debit calendar</h2>
+    <div class="row2">
+      <div class="field"><label for="cal-from">From</label><div class="inp"><input type="date" id="cal-from"></div></div>
+      <div class="field"><label for="cal-to">To</label><div class="inp"><input type="date" id="cal-to"></div></div>
+    </div>
+    <div class="btnrow"><button class="btn primary" type="button" id="cal-show">Show</button></div>
+    <div id="calendar"></div>
+    <p class="note">Each debit date comes from the mandate's first debit date and frequency. A monthly mandate that starts on the 31st debits on the last day of shorter months. There are no debits after the mandate's validity ends. Planned times are your own clock. The pre-debit notice deadline is the planned time minus the rail's notice hours.</p>
+  </section>
+
+  <!-- reconciliation -->
+  <section class="card panel" id="panel-recon" hidden>
+    <h2>Reconciliation: due against collected</h2>
+    <div class="row2">
+      <div class="field"><label for="rec-from">From</label><div class="inp"><input type="date" id="rec-from"></div></div>
+      <div class="field"><label for="rec-to">To</label><div class="inp"><input type="date" id="rec-to"></div></div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="rec-show">Reconcile</button>
+      <a class="btn ghost" id="rec-csv" href="api/recon.csv">Download CSV</a>
+      <button class="btn ghost" type="button" id="rec-print">Print</button>
+    </div>
+    <div id="recon-totals"></div>
+    <div id="recon-rows"></div>
+    <p class="note">Collected = successful debits − returns + money paid another way (pay link, cash). Waived amounts are yours to forgive and are never counted as collected. A debit whose time has passed with nothing recorded counts as <strong>no result: not collected</strong>.</p>
+  </section>
+
+  <!-- mandates -->
+  <section class="card panel" id="panel-mandates" hidden>
+    <h2>Mandate register</h2>
+    <div id="mandates"></div>
+    <p class="empty" id="mandates-empty" hidden>No mandates yet. Add the first one below from the mandate confirmation your gateway or bank gave you.</p>
+
+    <h3 class="sub" id="mform-title">Add a mandate</h3>
+    <p class="hint" id="mform-hint">Type it as the customer registered it. A typing mistake is fixed later with a correction that names this entry. A real change the customer approved, such as a new amount or end date, is an amendment.</p>
+    <form id="mform" novalidate>
+      <div class="row2">
+        <div class="field"><label for="m-ref">Mandate reference <span class="hint">UMRN, mandate or subscription ID</span></label><div class="inp"><input type="text" id="m-ref" autocomplete="off" placeholder="e.g. HDFC7021…"></div></div>
+        <div class="field"><label for="m-rail">Rail</label><select id="m-rail"></select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="m-customer">Customer</label><div class="inp"><input type="text" id="m-customer" autocomplete="off"></div></div>
+        <div class="field"><label for="m-phone">Mobile <span class="hint">for the WhatsApp/SMS link</span></label><div class="inp"><input type="text" id="m-phone" inputmode="tel" autocomplete="off"></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="m-purpose">Purpose <span class="hint">the reason shown on the notice</span></label><div class="inp"><input type="text" id="m-purpose" autocomplete="off" placeholder="e.g. Monthly AMC fee"></div></div>
+        <div class="field" id="m-category-field"><label for="m-category">What it pays for <span class="hint">sets the extra-authentication limit</span></label>
+          <select id="m-category">
+            <option value="standard">Anything else</option>
+            <option value="high_limit">Insurance premium, mutual fund, credit card bill</option>
+            <option value="transit_topup">Automatic FASTag / NCMC top-up</option>
+          </select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="m-frequency">Frequency</label><select id="m-frequency"></select></div>
+        <div class="field"><label for="m-start">First debit date</label><div class="inp"><input type="date" id="m-start"></div></div>
+      </div>
+      <div id="terms-fields">
+        <div class="row2">
+          <div class="field"><label for="m-amount">Amount due each cycle <span class="hint cur-hint"></span></label><div class="inp"><input type="text" id="m-amount" inputmode="decimal" autocomplete="off" placeholder="2,500.00"></div></div>
+          <div class="field"><label for="m-cap">Mandate cap <span class="hint">the most it allows per debit</span></label><div class="inp"><input type="text" id="m-cap" inputmode="decimal" autocomplete="off" placeholder="5,000.00"></div></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="m-end">Validity ends</label><div class="inp"><input type="date" id="m-end"></div></div>
+          <div class="field"><label for="m-time">Planned debit time <span class="hint">24-hour, your clock</span></label><div class="inp"><input type="text" id="m-time" placeholder="07:00" autocomplete="off"></div></div>
+        </div>
+      </div>
+      <div class="field" id="m-note-field" hidden><label for="m-note">Why it is being corrected</label><div class="inp"><input type="text" id="m-note" autocomplete="off"></div></div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit" id="m-save">Add the mandate</button>
+        <button class="btn ghost" type="button" id="m-cancel-edit" hidden>Stop correcting</button>
+      </div>
+    </form>
+
+    <div id="change-box" hidden>
+      <h3 class="sub" id="change-title"></h3>
+      <form id="aform" novalidate>
+        <p class="hint">An amendment the customer approved. It applies to debits on or after its date. Results already recorded keep the cap they were recorded under.</p>
+        <div class="row2">
+          <div class="field"><label for="a-from">Applies from</label><div class="inp"><input type="date" id="a-from"></div></div>
+          <div class="field"><label for="a-amount">Amount due each cycle</label><div class="inp"><input type="text" id="a-amount" inputmode="decimal" autocomplete="off"></div></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="a-cap">Mandate cap</label><div class="inp"><input type="text" id="a-cap" inputmode="decimal" autocomplete="off"></div></div>
+          <div class="field"><label for="a-end">Validity ends</label><div class="inp"><input type="date" id="a-end"></div></div>
+        </div>
+        <div class="field"><label for="a-time">Planned debit time</label><div class="inp"><input type="text" id="a-time" autocomplete="off" placeholder="07:00"></div></div>
+        <div class="btnrow"><button class="btn primary" type="submit">Save the amendment</button></div>
+      </form>
+      <form id="cform" novalidate>
+        <h3 class="sub">Cancel the whole mandate</h3>
+        <div class="row2">
+          <div class="field"><label for="c-from">No debits from</label><div class="inp"><input type="date" id="c-from"></div></div>
+          <div class="field"><label for="c-by">Cancelled by</label>
+            <select id="c-by"><option value="customer">The customer (revoked)</option><option value="merchant">You</option><option value="bank">The bank</option></select></div>
+        </div>
+        <div class="field"><label for="c-note">Note</label><div class="inp"><input type="text" id="c-note" autocomplete="off"></div></div>
+        <div class="btnrow"><button class="btn ghost danger" type="submit">Record the cancellation</button></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- record -->
+  <section class="card panel" id="panel-record" hidden>
+    <h2>Record what happened to a debit</h2>
+    <form id="rform" novalidate>
+      <div class="row2">
+        <div class="field"><label for="r-mandate">Mandate</label><select id="r-mandate"></select></div>
+        <div class="field"><label for="r-due">Debit (due date)</label><select id="r-due"></select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="r-outcome">Outcome</label>
+          <select id="r-outcome">
+            <option value="success">Debited successfully</option>
+            <option value="failed">Failed</option>
+            <option value="returned">Returned after it showed as debited</option>
+            <option value="paid_outside">Paid another way (pay link, cash, transfer)</option>
+            <option value="waived">I am waiving what is left</option>
+          </select></div>
+        <div class="field" id="r-reason-field"><label for="r-reason">Reason the bank or gateway gave</label><select id="r-reason"></select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="r-amount">Amount <span class="hint" id="r-amount-hint"></span></label><div class="inp"><input type="text" id="r-amount" inputmode="decimal" autocomplete="off"></div></div>
+        <div class="field"><label for="r-at">When it happened <span class="hint">date and 24-hour time</span></label><div class="inp"><input type="text" id="r-at" autocomplete="off" placeholder="2026-12-05 07:00"></div></div>
+      </div>
+      <div class="field"><label for="r-gw">Gateway or bank reference <span class="hint">optional; stops a re-import counting it twice</span></label><div class="inp"><input type="text" id="r-gw" autocomplete="off"></div></div>
+      <div class="field" id="r-note-field" hidden><label for="r-note">Why entry <span id="r-fixing"></span> is being corrected</label><div class="inp"><input type="text" id="r-note" autocomplete="off"></div></div>
+      <div class="btnrow"><button class="btn primary" type="submit" id="r-save">Record the result</button><button class="btn ghost" type="button" id="r-stop" hidden>Stop correcting</button></div>
+    </form>
+    <div id="r-due-detail"></div>
+
+    <h3 class="sub">Pre-debit notice went out</h3>
+    <p class="hint">Record when your gateway or bank sent the pre-debit notice for the debit picked above. Take the time from their report. This tool does not send the notice.</p>
+    <form id="nform" novalidate>
+      <div class="row2">
+        <div class="field"><label for="n-at">Sent at</label><div class="inp"><input type="text" id="n-at" autocomplete="off" placeholder="2026-12-04 06:30"></div></div>
+        <div class="field"><label for="n-via">Sent by</label><div class="inp"><input type="text" id="n-via" autocomplete="off" placeholder="gateway, bank app, e-mail"></div></div>
+      </div>
+      <div class="btnrow"><button class="btn ghost" type="submit">Record the notice</button></div>
+    </form>
+
+    <h3 class="sub">Customer skipped this debit</h3>
+    <form id="sform" novalidate>
+      <div class="field"><label for="s-note">Note</label><div class="inp"><input type="text" id="s-note" autocomplete="off"></div></div>
+      <div class="btnrow"><button class="btn ghost" type="submit">Record the skip</button></div>
+    </form>
+
+    <h3 class="sub">Import results from a CSV</h3>
+    <p class="hint">This is the tool's <strong>own</strong> column layout, not any gateway's or NPCI's format. Reshape your gateway report into these columns: <code id="csv-columns"></code>. One bad row refuses the whole file and names the line. Rows that repeat a recorded gateway reference are skipped.</p>
+    <div class="field"><label for="import-file">CSV file</label><input type="file" id="import-file" accept=".csv,text/csv"></div>
+    <div class="btnrow"><button class="btn ghost" type="button" id="import-run">Import</button></div>
+    <pre id="import-report" tabindex="0" hidden></pre>
+  </section>
+
+  <!-- log -->
+  <section class="card panel" id="panel-log" hidden>
+    <h2>The log, newest first</h2>
+    <p class="hint">Nothing here is ever edited or deleted. A mistake is voided or corrected by a new entry that names it, and both stay visible. "Recorded" is this tool's clock when the entry was saved. Every other date is what you typed.</p>
+    <div id="log"></div>
+  </section>
+
+  <!-- settings -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Your details</h2>
+    <form id="setform" novalidate>
+      <div class="row2">
+        <div class="field"><label for="st-merchant">Business name <span class="hint">shown on notices and messages</span></label><div class="inp"><input type="text" id="st-merchant" autocomplete="off"></div></div>
+        <div class="field"><label for="st-upi">Your UPI ID <span class="hint">for rupee pay links</span></label><div class="inp"><input type="text" id="st-upi" autocomplete="off" placeholder="yourshop@bankhandle"></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="st-phlink">Your peso payment link <span class="hint">your own GCash/Maya/bank link, https://</span></label><div class="inp"><input type="text" id="st-phlink" autocomplete="off"></div></div>
+        <div class="field"><label for="st-mlin">Link to set up a new rupee mandate <span class="hint">optional, from your gateway</span></label><div class="inp"><input type="text" id="st-mlin" autocomplete="off"></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="st-mlph">Link to set up a new peso mandate <span class="hint">optional</span></label><div class="inp"><input type="text" id="st-mlph" autocomplete="off"></div></div>
+        <div class="field"><label for="st-warn">Warn this many days before a mandate ends <span class="hint">your choice</span></label><div class="inp"><input type="number" id="st-warn" min="1" max="365" step="1"></div></div>
+      </div>
+      <div class="field"><label for="st-gap">Days between a failed debit and its retry <span class="hint">your choice, not a rule</span></label><div class="inp"><input type="number" id="st-gap" min="1" max="30" step="1"></div></div>
+
+      <h2 class="rules-h">Rail rules and where each figure comes from</h2>
+      <p class="hint">Figures marked <strong>not set</strong> have no source this tool could check. Nothing that depends on them is planned until you type them in from your bank's or gateway's current terms. A typed figure replaces the default and is marked "set by you". Leave a box empty to keep the default.</p>
+      <div id="rules"></div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save settings</button></div>
+    </form>
+    <h3 class="sub">Where your data lives</h3>
+    <p class="hint">Everything is in one JSON file on this machine, readable only by your user account. It holds customers' names, mobile numbers and mandate references. Back it up by copying the file.</p>
+    <pre tabindex="0" id="data-file-full"></pre>
+    <h3 class="sub">Related Open MSME tools</h3>
+    <p class="hint">The WhatsApp Collections Sequencer chases ordinary unpaid invoices. The Invoice with Embedded UPI/GCash Pay Button puts a pay link on an invoice. The DSO &amp; Receivables Aging Tracker ages what is owed. All are listed at the hub: https://sreenivas-sadhu-prabhakara.github.io/openmsme/</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>No network access. No accounts. Your data stays on this machine.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
