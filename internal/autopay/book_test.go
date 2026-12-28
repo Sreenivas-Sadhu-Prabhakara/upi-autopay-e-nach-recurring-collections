@@ -489,3 +489,50 @@ func TestBookRoundTripsThroughJSON(t *testing.T) {
 		t.Errorf("round trip lost data: %+v", d)
 	}
 }
+
+// Reviewer: a return recorded with no success under it (the success sits in a
+// report not yet imported, or the return is on the wrong debit) made the debit
+// read as twice its amount owed, and the pay link asked the customer for double.
+func TestReturnWithoutSuccessIsNotADoubleDebt(t *testing.T) {
+	b, m := newBook(t)
+	must(t, b, result(m, "2026-11-05", Returned, "technical", 250000, "2026-11-08 10:00"))
+	mm, d, err := b.FindDue(m, day("2026-11-05"), now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Collected != 0 || d.Outstanding != 250000 || !hasFlag(d, "warn", "returned than as collected") {
+		t.Errorf("return alone: collected %d, outstanding %d, flags %+v", d.Collected, d.Outstanding, d.Flags)
+	}
+	msg, err := Compose("paylink", mm, d, b.Settings)
+	if err != nil || msg.Amount != 250000 {
+		t.Errorf("pay link amount %d, %v", msg.Amount, err)
+	}
+	r, _ := b.Reconcile(day("2026-11-01"), day("2026-11-30"), now)
+	if r.Totals[0].Collected != 0 || r.Totals[0].Outstanding != 250000 {
+		t.Errorf("totals: %+v", r.Totals[0])
+	}
+	must(t, b, result(m, "2026-11-05", Success, "", 250000, "2026-11-05 07:00"))
+	if d := dueOn(t, b, m, "2026-11-05"); d.Collected != 0 || d.Outstanding != 250000 || hasFlag(d, "warn", "returned than as collected") {
+		t.Errorf("with its success: collected %d, outstanding %d, flags %+v", d.Collected, d.Outstanding, d.Flags)
+	}
+}
+
+// Reviewer: past debits after a cancellation read "no result recorded, check
+// your gateway" and asked for a result and a notice that cannot exist.
+func TestPastDebitsOnACancelledMandate(t *testing.T) {
+	b, m := newBook(t) // monthly from 5 Oct 2026; now 29 Dec 2026
+	must(t, b, result(m, "2026-10-05", Success, "", 250000, "2026-10-05 07:00"))
+	must(t, b, Entry{Kind: KCancel, Mandate: m, From: day("2026-11-01"), CancelBy: "customer", Note: "revoked in app"})
+	d := dueOn(t, b, m, "2026-12-05")
+	if d.Status != "cancelled" || d.Next.Action != "remandate" || !contains(d.Next.Offer, "paylink") || len(d.Flags) != 1 {
+		t.Errorf("past due on a cancelled mandate: %s %s %v %+v", d.Status, d.Next.Action, d.Next.Offer, d.Flags)
+	}
+	r, _ := b.Reconcile(day("2026-10-01"), day("2026-12-31"), now)
+	tot := r.Totals[0]
+	if tot.Cancelled != 2 || tot.CancelledAmt != 500000 || tot.NoResult != 0 || tot.Outstanding != 500000 {
+		t.Errorf("totals: %+v", tot)
+	}
+	if d := dueOn(t, b, m, "2027-01-05"); d.Status != "blocked" {
+		t.Errorf("an upcoming due on a cancelled mandate stays blocked, got %s", d.Status)
+	}
+}

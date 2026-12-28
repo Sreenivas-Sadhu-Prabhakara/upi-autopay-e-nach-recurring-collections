@@ -25,6 +25,8 @@ type Totals struct {
 	ReturnedAmt   Minor    `json:"returnedAmount"`
 	Skipped       int      `json:"skipped"`
 	SkippedAmt    Minor    `json:"skippedAmount"`
+	Cancelled     int      `json:"cancelled"` // past debits on a cancelled mandate
+	CancelledAmt  Minor    `json:"cancelledAmount"`
 	NoResult      int      `json:"noResult"`
 	NoResultAmt   Minor    `json:"noResultAmount"`
 	Blocked       int      `json:"blocked"`
@@ -82,6 +84,9 @@ func (b *Book) Reconcile(from, to Date, now time.Time) (Recon, error) {
 		case "skipped":
 			t.Skipped++
 			t.SkippedAmt += d.Outstanding
+		case "cancelled":
+			t.Cancelled++
+			t.CancelledAmt += d.Outstanding
 		case "no_result":
 			t.NoResult++
 			t.NoResultAmt += d.Outstanding

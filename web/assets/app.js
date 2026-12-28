@@ -226,6 +226,7 @@
         cell("Returned (" + t.returned + ")", money(t.returnedAmount, c), t.returned ? "red" : "");
         cell("No result recorded (" + t.noResult + ")", money(t.noResultAmount, c), t.noResult ? "red" : "");
         cell("Skipped by customer (" + t.skipped + ")", money(t.skippedAmount, c), t.skipped ? "amber" : "");
+        if (t.cancelled) cell("Mandate cancelled (" + t.cancelled + ")", money(t.cancelledAmount, c), "red");
         cell("Waived by you", money(t.waived, c));
         if (t.over) cell("Collected over the due", money(t.over, c), "amber");
         cell("Upcoming (" + t.upcomingCount + ")", money(t.upcomingAmount, c));

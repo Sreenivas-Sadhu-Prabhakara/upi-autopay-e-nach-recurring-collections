@@ -24,15 +24,15 @@ It is one Go binary with nothing outside the standard library. It serves a web i
   The notice's required content (merchant, amount, date and time, mandate reference, reason) is shown so you can check what your gateway sends.
 - **Reconciliation.** For a date range, per currency (rupees and pesos are never added), it shows:
   - what was due so far and what was collected;
-  - what was not collected, broken down into failed or part paid, returned, skipped by the customer, and no result recorded;
+  - what was not collected, broken down into failed or part paid, returned, skipped by the customer, due on a cancelled mandate, and no result recorded;
   - waived amounts, over-collection, and upcoming debits.
 
-  **A debit with no recorded result counts as not collected.** The rows can be downloaded as a CSV or printed. Results are entered by hand or imported as a CSV in this tool's own layout: `mandate_ref,due_date,outcome,amount,debit_at,reason,gateway_ref`. The import is all or nothing: one bad row refuses the file and names its line. A row that repeats a recorded gateway reference is skipped.
+  **A debit with no recorded result counts as not collected.** A return recorded with no success under it counts as nothing collected, not as a negative, and is flagged. The rows can be downloaded as a CSV or printed. Results are entered by hand or imported as a CSV in this tool's own layout: `mandate_ref,due_date,outcome,amount,debit_at,reason,gateway_ref`. The import is all or nothing: one bad row refuses the file and names its line. A row that repeats a recorded gateway reference is skipped.
 - **Dunning ladder.** For every debit up to a week ahead that is not collected, it gives the next step:
   - **record the result** when nothing is recorded yet;
   - **retry** when the reason allows one and retries are left. The retry date is the retry gap after the last attempt, at the mandate's debit time, outside peak hours, at least the notice period after now, and inside the mandate's validity;
   - **send a pay link** when retries are used up or the rail's retry limit is not set;
-  - **ask for a new mandate** when retrying cannot help.
+  - **ask for a new mandate** when retrying cannot help, or when the debit fell after the mandate was cancelled (no result will come for it: send a pay link if the amount is still owed, or waive it).
 
   Messages are **prepared**: the text, a `upi://pay` link (or your own peso payment link), and `wa.me` and `sms:` links that open your phone. A message reads **NOT sent** until you press "I sent it".
 - **Append-only log.** Nothing is edited or deleted. Voids and corrections are new entries, and the replaced entry stays visible, marked. Each entry carries the tool's own "recorded" time, separate from the dates you assert. Totals are replayed from the log every time and do not depend on the order entries were typed: a return recorded before its success gives the same answer. Each result stores the cap and expected amount in force when it was recorded. An amendment, cancellation, void or correction that would re-read debits already acted on lists those debits and asks you to confirm before it is saved. The log is **not** hash-chained, and the tool does not claim to detect tampering with the data file.

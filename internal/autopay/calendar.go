@@ -163,6 +163,11 @@ func (b *Book) DueOf(s *State, m *Mandate, date Date, now Stamp) (Due, error) {
 			d.LastReason = r.Reason
 		}
 	}
+	if d.Collected < 0 {
+		// A return with no success under it (one missing, or on the wrong debit) is not a debt of twice the amount.
+		d.flag("warn", "More is recorded as returned than as collected on this debit: a success is missing, or a return is on the wrong debit. It is counted as nothing collected.", "")
+		d.Collected = 0
+	}
 	_, d.Skipped = s.Skips[key]
 	d.Outstanding = max(0, d.Amount-d.Collected-d.Waived)
 	d.Over = max(0, d.Collected-d.Amount)
@@ -223,6 +228,9 @@ func (b *Book) DueOf(s *State, m *Mandate, date Date, now Stamp) (Due, error) {
 			d.Status, d.StatusText = "part", "Part collected: "+Format(d.Outstanding, m.Currency)+" still due"
 		}
 		d.Tone = "red"
+	case m.Cancelled(d.Date) && !now.Before(d.Planned):
+		d.Status, d.Tone = "cancelled", "red"
+		d.StatusText = "Mandate cancelled, so this debit could not run: " + Format(d.Outstanding, m.Currency) + " not collected"
 	case !now.Before(d.Planned):
 		d.Status, d.Tone = "no_result", "red"
 		d.StatusText = "No result recorded: NOT counted as collected. Check your gateway or bank report."
@@ -242,6 +250,7 @@ func (b *Book) flags(d *Due, m *Mandate, rules RailRules, now Stamp, firstPresen
 	cur := m.Currency
 	if m.Cancelled(d.Date) {
 		d.flag("block", fmt.Sprintf("The mandate was cancelled by the %s from %s: no debit can run on it.", m.CancelBy, m.CancelFrom.Pretty()), "")
+		return // cap, limit, peak and notice checks mean nothing for a debit that cannot run
 	}
 	if d.Amount > d.Cap {
 		d.flag("block", fmt.Sprintf("%s due is above the mandate's cap of %s: the bank will decline it. Amend the mandate with the customer.", Format(d.Amount, cur), Format(d.Cap, cur)), "")
@@ -310,6 +319,12 @@ func (b *Book) next(s *State, d *Due, m *Mandate, rules RailRules, now Stamp) {
 		return
 	case "no_result":
 		st.Action, st.Text = "record_result", "Find this debit in your gateway or bank report and record what happened. Until then it counts as not collected."
+		return
+	case "cancelled":
+		st.Action = "remandate"
+		st.Text = "No result will come: the mandate was cancelled. If " + Format(d.Outstanding, d.Currency) + " is still owed, ask for a new mandate and send a pay link; otherwise waive it."
+		offer("remandate", "paylink")
+		b.messageState(d)
 		return
 	case "skipped":
 		st.Action, st.Text = "paylink", "The customer skipped this debit. If the amount is still owed, send a pay link; otherwise waive it."
